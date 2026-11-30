@@ -40,12 +40,10 @@ export function authRouter(config) {
     router.post(`/${action}`, async (req, res) => {
       const parsed = credentials.safeParse(req.body);
       if (!parsed.success)
-        return res
-          .status(400)
-          .json({
-            error:
-              'Enter a valid email and a password of at least 12 characters (maximum 72 UTF-8 bytes).',
-          });
+        return res.status(400).json({
+          error:
+            'Enter a valid email and a password of at least 12 characters (maximum 72 UTF-8 bytes).',
+        });
       const { email, password } = parsed.data;
       let user;
       if (action === 'register') {

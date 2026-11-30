@@ -25,12 +25,10 @@ export function tasksRouter(config) {
   const validate = (req, res, next) => {
     const parsed = taskInput.safeParse(req.body);
     if (!parsed.success)
-      return res
-        .status(400)
-        .json({
-          error: 'Check the title, description, due date and status.',
-          fields: parsed.error.flatten().fieldErrors,
-        });
+      return res.status(400).json({
+        error: 'Check the title, description, due date and status.',
+        fields: parsed.error.flatten().fieldErrors,
+      });
     req.taskData = parsed.data;
     next();
   };
