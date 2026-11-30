@@ -32,3 +32,28 @@ test('register, normalize email, hash password, login and reject invalid credent
   await request(app).post('/api/auth/register').send({ email: 'invalid', password: 'short' }).expect(400);
   await request(app).get('/api/health').expect(200);
 });
+
+test('task CRUD enforces authentication, ownership and validation', async () => {
+  const signup = async email => (await request(app).post('/api/auth/register').send({ email, password }).expect(201)).body.token;
+  const owner = await signup('tasks@example.com');
+  const outsider = await signup('outsider@example.com');
+  const auth = token => ({ Authorization: `Bearer ${token}` });
+  await request(app).get('/api/tasks').expect(401);
+  await request(app).get('/api/tasks').set(auth('invalid')).expect(401);
+  await request(app).post('/api/tasks').set(auth(owner)).send({ title: '   ' }).expect(400);
+  await request(app).post('/api/tasks').set(auth(owner)).send({ title: 'Test', owner: '000000000000000000000000' }).expect(400);
+  await request(app).post('/api/tasks').set(auth(owner)).send({ title: 'Test', dueDate: '2026-02-30' }).expect(400);
+  const created = await request(app).post('/api/tasks').set(auth(owner)).send({ title: 'Ship project', description: 'Test it first', dueDate: '2026-12-20' }).expect(201);
+  const id = created.body.task._id;
+  assert.equal((await request(app).get('/api/tasks').set(auth(owner))).body.tasks.length, 1);
+  assert.deepEqual((await request(app).get('/api/tasks').set(auth(outsider))).body.tasks, []);
+  await request(app).put(`/api/tasks/${id}`).set(auth(outsider)).send({ title: 'Stolen' }).expect(404);
+  await request(app).delete(`/api/tasks/${id}`).set(auth(outsider)).expect(404);
+  const updated = await request(app).put(`/api/tasks/${id}`).set(auth(owner)).send({ title: 'Shipped', status: 'done', dueDate: null }).expect(200);
+  assert.equal(updated.body.task.status, 'done');
+  assert.equal(updated.body.task.dueDate, null);
+  await request(app).delete('/api/tasks/not-an-id').set(auth(owner)).expect(400);
+  await request(app).delete(`/api/tasks/${id}`).set(auth(owner)).expect(204);
+  await request(app).delete(`/api/tasks/${id}`).set(auth(owner)).expect(404);
+  assert.deepEqual((await request(app).get('/api/tasks').set(auth(owner))).body.tasks, []);
+});

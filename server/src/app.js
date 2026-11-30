@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import mongoose from 'mongoose';
 import { fileURLToPath } from 'node:url';
 import { authRouter } from './auth.js';
+import { tasksRouter } from './tasks.js';
 
 export function createApp(config) {
   const app = express();
@@ -15,6 +16,7 @@ export function createApp(config) {
     res.status(connected ? 200 : 503).json({ status: connected ? 'OK' : 'unavailable' });
   });
   app.use('/api/auth', authRouter(config));
+  app.use('/api/tasks', tasksRouter(config));
   app.use('/api', (_req, res) => res.status(404).json({ error: 'API endpoint not found.' }));
   if (config.production) {
     const clientPath = fileURLToPath(new URL('../../client/dist/', import.meta.url));
