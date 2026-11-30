@@ -15,5 +15,8 @@ test('unknown API endpoints return JSON', async () => {
 });
 test('configuration rejects missing or placeholder secrets', () => {
   assert.throws(() => readConfig({}), /MONGO_URI/);
-  assert.throws(() => readConfig({ MONGO_URI: 'mongodb://localhost/test', JWT_SECRET: 'replace-secret' }), /JWT_SECRET/);
+  assert.throws(
+    () => readConfig({ MONGO_URI: 'mongodb://localhost/test', JWT_SECRET: 'replace-secret' }),
+    /JWT_SECRET/,
+  );
 });
